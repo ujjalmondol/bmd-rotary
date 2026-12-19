@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f1d">
+<title>BMD Rotary</title>
+<style>
+:root{--bg:#0b0f1d;--card:#151a2b;--card2:#1c2238;--line:#262d47;--gold:#d8b65a;--ink:#f2f0e9;--mute:#8b8fa3;--bad:#e5766b;--ok:#6cc08b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Noto Sans Bengali",Roboto,sans-serif;padding-top:env(safe-area-inset-top)}
+#app{max-width:520px;margin:0 auto;padding:0 14px 96px;min-height:100vh}
+header{display:flex;align-items:center;gap:10px;padding:14px 0}
+.logo{width:40px;height:40px;border-radius:11px;background:var(--gold);color:#2b2105;display:grid;place-items:center;font-size:22px;flex:none}
+header h1{margin:0;font-size:17px;font-weight:600;line-height:1.2}
+header small{color:var(--mute);font-size:12px}
+header .sp{flex:1}
+h2{font-size:15px;font-weight:600;color:var(--gold);margin:20px 0 10px}
+.mute{color:var(--mute)}
+.field{width:100%;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:11px 12px;font:inherit;margin-bottom:10px}
+textarea.field{min-height:80px;resize:vertical}
+label{display:block;font-size:12px;color:var(--mute);margin:0 0 4px 2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;padding:10px 14px;font:inherit;font-weight:500;border:1px solid var(--gold);background:transparent;color:var(--gold);text-decoration:none;cursor:pointer}
+.btn.gold{background:var(--gold);color:#2b2105}
+.btn.bad{border-color:var(--bad);color:var(--bad)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn.block{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
+.chip{flex:none;padding:7px 13px;border-radius:20px;background:var(--card);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.chip.on{background:var(--gold);color:#2b2105;border-color:var(--gold)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.eq{display:flex;gap:12px;align-items:center;cursor:pointer}
+.thumb{width:56px;height:56px;border-radius:10px;flex:none}
+.ph{position:relative;background:var(--card2);display:grid;place-items:center;color:var(--mute);font-size:12px;overflow:hidden}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.photo{width:100%;height:200px;border-radius:12px;margin-bottom:12px}
+.eq b{display:block}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:6px;background:#2b2410;color:var(--gold);margin:4px 6px 0 0}
+.tag.warn{background:#3a2420;color:var(--bad)}
+.kv{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.kv:first-child{border-top:0}
+.kv span:first-child{color:var(--mute)}
+.back{background:none;border:0;color:var(--gold);font:inherit;padding:4px 0 10px;cursor:pointer}
+.m{border-left:3px solid var(--gold);padding-left:10px;margin-bottom:12px}
+.m time{font-weight:600}
+.m p{margin:2px 0 0;color:#c9cbd6;white-space:pre-wrap}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:120px;background:none;border:0;color:var(--mute);font:inherit;font-size:13px;padding:8px 4px;border-radius:8px;cursor:pointer}
+nav button.on{color:var(--gold);background:var(--card2)}
+.dot{background:var(--bad);color:#fff;border-radius:10px;font-size:11px;padding:0 6px;margin-left:4px}
+.login{text-align:center;padding-top:22vh}
+.login .logo{margin:0 auto 14px;width:56px;height:56px;font-size:30px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#111;padding:9px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;z-index:9}
+#toast.show{opacity:1}
+select.field{appearance:auto}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ========== STEP 1: paste your Firebase config here ========== */
+const firebaseConfig = {
+  apiKey: "AIzaSyBmS7ts-gA_mdh5BtCb6GZV_KBj_-ZT0fo",
+  authDomain: "bmd-rotary.firebaseapp.com",
+  projectId: "bmd-rotary",
+  appId: "1:90063751517:web:87215286cf03df434d40b4"
+};
+/* ========== STEP 2: your own Google email (the super admin) ========== */
+const SUPER_ADMIN_EMAIL = "ujjal.um.bd@gmail.com";
+/* ============================================================= */
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth(), db = firebase.firestore();
+const CATS = ["Pumps","Fans","Mills","Bearings","Gearboxes","Motors"];
+let me = null, equipment = [], maint = [], users = [], view = {name:"home"}, cat = "", q = "", unsubs = [];
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const isAdmin = () => me && (me.role === "admin" || me.role === "superadmin");
+const isSuper = () => me && me.role === "superadmin";
+const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : "";
+const today = () => new Date().toISOString().slice(0, 10);
+const ROLE = {user:"User", admin:"Admin", superadmin:"Super admin"};
+
+function driveImg(u) {
+  const m = (u || "").match(/\/d\/([\w-]+)|[?&]id=([\w-]+)/);
+  return m && /drive\.google/.test(u) ? `https://drive.google.com/thumbnail?id=${m[1] || m[2]}&sz=w800` : u;
+}
+function toast(t) {
+  const el = $("#toast"); el.textContent = t; el.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 2800);
+}
+async function run(fn) {
+  try { await fn(); } catch (e) { console.error(e); toast("Failed: " + (e.code || e.message)); }
+}
+const imgBox = (url, label, cls) =>
+  `<div class="${cls} ph"><span>${label}</span>${url ? `<img src="${esc(driveImg(url))}" alt="" onerror="this.remove()">` : ""}</div>`;
+
+/* ---------- auth + data ---------- */
+function login() { run(() => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())); }
+function logout() { auth.signOut(); }
+
+auth.onAuthStateChanged(async u => {
+  unsubs.forEach(f => f()); unsubs = [];
+  if (!u) { me = null; return render(); }
+  try {
+    const ref = db.collection("users").doc(u.uid);
+    let s = await ref.get();
+    if (!s.exists) {
+      const role = u.email === SUPER_ADMIN_EMAIL ? "superadmin" : "user";
+      await ref.set({email: u.email, name: u.displayName || "", role});
+      s = await ref.get();
+    }
+    me = {uid: u.uid, ...s.data()};
+    listen(); render();
+  } catch (e) { console.error(e); toast("Could not load your account"); }
+});
+
+function listen() {
+  const col = c => isAdmin() ? db.collection(c) : db.collection(c).where("status", "==", "approved");
+  const err = e => { console.error(e); toast("Data error: " + e.code); };
+  unsubs.push(col("equipment").onSnapshot(s => { equipment = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, err));
+  unsubs.push(col("maintenance").onSnapshot(s => { maint = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, err));
+  if (isSuper()) unsubs.push(db.collection("users").onSnapshot(s => { users = s.docs.map(d => ({id: d.id, ...d.data()})); render(); }, err));
+}
+
+/* ---------- actions ---------- */
+const ref = (c, i) => db.collection(c).doc(i);
+async function removeDoc(col, id) {
+  if (col === "equipment") {
+    const s = await db.collection("maintenance").where("equipmentId", "==", id).get();
+    const b = db.batch(); s.docs.forEach(d => b.delete(d.ref)); b.delete(ref(col, id)); await b.commit();
+  } else await ref(col, id).delete();
+}
+function delReq(col, id) {
+  run(async () => {
+    if (isSuper()) {
+      if (!confirm("Delete permanently?")) return;
+      await removeDoc(col, id);
+      if (col === "equipment") go("home");
+    } else { await ref(col, id).update({pendingDelete: true}); toast("Delete request sent"); }
+  });
+}
+const approve = (col, id) => run(() => ref(col, id).update({status: "approved"}));
+const approveDelete = (col, id) => run(() => removeDoc(col, id));
+const keep = (col, id) => run(() => ref(col, id).update({pendingDelete: false}));
+const reject = (col, id) => run(() => removeDoc(col, id));
+const setRole = (id, role) => run(async () => { await ref("users", id).update({role}); toast("Role updated"); });
+
+function addEquipment() {
+  run(async () => {
+    const f = id => $("#" + id).value.trim();
+    const d = {name: f("n"), category: f("c"), bearing: f("b"), photoUrl: f("p"), drawingUrl: f("d"),
+      status: isSuper() ? "approved" : "pending", pendingDelete: false, createdBy: me.email,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()};
+    if (!d.name) return toast("Equipment name is required");
+    if ((d.photoUrl && !safeUrl(d.photoUrl)) || (d.drawingUrl && !safeUrl(d.drawingUrl))) return toast("Links must start with http");
+    await db.collection("equipment").add(d);
+    toast(isSuper() ? "Equipment added" : "Sent for approval");
+    go("home");
+  });
+}
+function addMaint(eid) {
+  run(async () => {
+    const date = $("#md").value, remark = $("#mr").value.trim();
+    if (!date || !remark) return toast("Date and remarks are required");
+    await db.collection("maintenance").add({equipmentId: eid, date, remark, status: isSuper() ? "approved" : "pending",
+      pendingDelete: false, createdBy: me.email, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
+    toast(isSuper() ? "Maintenance added" : "Sent for approval");
+  });
+}
+function findPhoto() {
+  const t = $("#n").value + " " + $("#b").value;
+  window.open("https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(t.trim()), "_blank");
+}
+function findDrawing() {
+  const t = ($("#b").value || $("#n").value) + " drawing datasheet pdf";
+  window.open("https://www.google.com/search?q=" + encodeURIComponent(t), "_blank");
+}
+
+/* ---------- views ---------- */
+function go(name, id) { view = {name, id}; render(); scrollTo(0, 0); }
+function setCat(c) { cat = c; render(); }
+
+function listHtml() {
+  const t = q.toLowerCase();
+  const list = equipment.filter(e => (!cat || e.category === cat) && (`${e.name} ${e.bearing}`).toLowerCase().includes(t))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  if (!list.length) return `<p class="mute">No equipment found.</p>`;
+  return list.map(e => `<div class="card eq" onclick="go('detail','${e.id}')">
+    ${imgBox(e.photoUrl, "", "thumb")}
+    <div><b>${esc(e.name)}</b><span class="mute">Bearing ${esc(e.bearing || "-")}</span><br>
+    ${e.photoUrl ? `<span class="tag">Photo</span>` : ""}${e.drawingUrl ? `<span class="tag">Drawing</span>` : ""}
+    ${e.status === "pending" ? `<span class="tag warn">Pending</span>` : ""}${e.pendingDelete ? `<span class="tag warn">Delete requested</span>` : ""}</div></div>`).join("");
+}
+function renderList() { const el = $("#list"); if (el) el.innerHTML = listHtml(); }
+
+function home() {
+  return `<input class="field" id="q" placeholder="Search equipment or bearing no." value="${esc(q)}" oninput="q=this.value;renderList()">
+  <div class="chips"><button class="chip ${cat ? "" : "on"}" onclick="setCat('')">All</button>
+  ${CATS.map(c => `<button class="chip ${cat === c ? "on" : ""}" onclick="setCat('${c}')">${c}</button>`).join("")}</div>
+  <h2>Equipment</h2><div id="list">${listHtml()}</div>`;
+}
+
+function detail() {
+  const e = equipment.find(x => x.id === view.id);
+  const back = `<button class="back" onclick="go('home')">&larr; Back</button>`;
+  if (!e) return back + `<p class="mute">Equipment not found.</p>`;
+  const ms = maint.filter(m => m.equipmentId === e.id).sort((a, b) => b.date.localeCompare(a.date));
+  const last = ms.find(m => m.status === "approved");
+  const delBtn = isSuper() ? `<button class="btn bad sm" onclick="delReq('equipment','${e.id}')">Delete</button>`
+    : isAdmin() ? (e.pendingDelete ? `<span class="tag warn">Delete requested</span>` : `<button class="btn bad sm" onclick="delReq('equipment','${e.id}')">Request delete</button>`) : "";
+  return back + imgBox(e.photoUrl, "No photo yet", "photo") + `
+  <h1 style="margin:0 0 6px;font-size:20px">${esc(e.name)}</h1>
+  ${e.status === "pending" ? `<span class="tag warn">Pending approval</span>` : ""}
+  <div class="card" style="margin-top:10px">
+    <div class="kv"><span>Category</span><span>${esc(e.category || "-")}</span></div>
+    <div class="kv"><span>Bearing number</span><span>${esc(e.bearing || "-")}</span></div>
+    <div class="kv"><span>Last maintenance</span><span>${last ? esc(last.date) : "None yet"}</span></div>
+  </div>
+  <div class="row">
+    ${safeUrl(e.drawingUrl) ? `<a class="btn" href="${esc(e.drawingUrl)}" target="_blank" rel="noopener">Open drawing</a>` : `<span class="mute">No drawing yet</span>`}
+    ${isSuper() && e.status === "pending" ? `<button class="btn gold sm" onclick="approve('equipment','${e.id}')">Approve</button>` : ""}
+    ${delBtn}
+  </div>
+  <h2>Maintenance history</h2>
+  ${isAdmin() ? `<div class="card"><label>Date</label><input class="field" id="md" type="date" value="${today()}">
+    <label>Remarks (work done)</label><textarea class="field" id="mr" placeholder="e.g. Drive end bearing replaced, grease changed"></textarea>
+    <button class="btn gold block" onclick="addMaint('${e.id}')">Add maintenance</button></div>` : ""}
+  ${ms.length ? ms.map(m => `<div class="m"><time>${esc(m.date)}</time>
+    ${m.status === "pending" ? `<span class="tag warn">Pending</span>` : ""}${m.pendingDelete ? `<span class="tag warn">Delete requested</span>` : ""}
+    <p>${esc(m.remark)}</p>
+    ${isSuper() ? `<button class="btn bad sm" onclick="delReq('maintenance','${m.id}')">Delete</button>`
+      : isAdmin() && !m.pendingDelete ? `<button class="btn bad sm" onclick="delReq('maintenance','${m.id}')">Request delete</button>` : ""}</div>`).join("")
+    : `<p class="mute">No maintenance recorded yet.</p>`}`;
+}
+
+function addForm() {
+  return `<h2>Add equipment</h2>
+  <label>Name</label><input class="field" id="n" placeholder="e.g. Cooling water pump P-101">
+  <label>Category</label><select class="field" id="c">${CATS.map(c => `<option>${c}</option>`).join("")}</select>
+  <label>Bearing number</label><input class="field" id="b" placeholder="e.g. 6312">
+  <label>Photo link (Google Drive or web)</label><input class="field" id="p" placeholder="https://...">
+  <button class="btn sm" onclick="findPhoto()">Find photo on Google</button>
+  <div style="height:12px"></div>
+  <label>Drawing link (Google Drive or web)</label><input class="field" id="d" placeholder="https://...">
+  <button class="btn sm" onclick="findDrawing()">Find drawing on Google</button>
+  <div style="height:16px"></div>
+  <button class="btn gold block" onclick="addEquipment()">${isSuper() ? "Add equipment" : "Send for approval"}</button>`;
+}
+
+function pendingItems() {
+  return [...equipment.map(x => ({...x, col: "equipment", title: x.name, sub: "Equipment"})),
+    ...maint.map(x => ({...x, col: "maintenance", title: x.remark,
+      sub: "Maintenance, " + x.date + " (" + (equipment.find(e => e.id === x.equipmentId)?.name || "?") + ")"}))]
+    .filter(x => x.status === "pending" || x.pendingDelete);
+}
+function approvals() {
+  const items = pendingItems();
+  return `<h2>Waiting for your approval</h2>` + (items.length ? items.map(x => `<div class="card">
+    <b>${esc(x.title)}</b><div class="mute">${esc(x.sub)} &middot; by ${esc(x.createdBy)}</div>
+    ${x.pendingDelete ? `<span class="tag warn">Wants to delete</span>` : `<span class="tag">New</span>`}
+    <div class="row">${x.pendingDelete
+      ? `<button class="btn bad sm" onclick="approveDelete('${x.col}','${x.id}')">Approve delete</button><button class="btn sm" onclick="keep('${x.col}','${x.id}')">Keep it</button>`
+      : `<button class="btn gold sm" onclick="approve('${x.col}','${x.id}')">Approve</button><button class="btn bad sm" onclick="reject('${x.col}','${x.id}')">Reject</button>`}</div></div>`).join("")
+    : `<p class="mute">Nothing is waiting.</p>`);
+}
+function usersView() {
+  const others = users.filter(u => u.id !== me.uid);
+  return `<h2>People</h2><p class="mute">A person appears here after they sign in once.</p>` +
+    (others.length ? others.map(u => `<div class="card"><b>${esc(u.name || u.email)}</b><div class="mute">${esc(u.email)}</div>
+    <select class="field" style="margin:8px 0 0" onchange="setRole('${u.id}',this.value)">
+    ${["user", "admin"].map(r => `<option value="${r}" ${u.role === r ? "selected" : ""}>${ROLE[r]}</option>`).join("")}</select></div>`).join("")
+    : `<p class="mute">No one else yet.</p>`);
+}
+
+function render() {
+  const app = $("#app");
+  if (!me) {
+    app.innerHTML = `<div class="login"><div class="logo">&#9881;</div><h1>BMD Rotary</h1>
+      <p class="mute">Mechanical equipment directory</p><button class="btn gold" onclick="login()">Sign in with Google</button></div>`;
+    return;
+  }
+  const keepQ = document.activeElement && document.activeElement.id === "q";
+  const n = view.name, pc = isSuper() ? pendingItems().length : 0;
+  const body = n === "detail" ? detail() : n === "add" && isAdmin() ? addForm() : n === "approvals" && isSuper() ? approvals() : n === "users" && isSuper() ? usersView() : home();
+  const tab = (id, label, extra = "") => `<button class="${n === id || (id === "home" && n === "detail") ? "on" : ""}" onclick="go('${id}')">${label}${extra}</button>`;
+  app.innerHTML = `<header><div class="logo">&#9881;</div><div><h1>BMD Rotary</h1><small>${ROLE[me.role] || "User"}</small></div>
+    <div class="sp"></div><button class="btn sm" onclick="logout()">Sign out</button></header>${body}
+    ${isAdmin() ? `<nav>${tab("home", "Equipment")}${tab("add", "Add")}${isSuper() ? tab("approvals", "Approvals", pc ? `<span class="dot">${pc}</span>` : "") + tab("users", "People") : ""}</nav>` : ""}`;
+  if (keepQ) { const el = $("#q"); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+}
+render();
+</script>
+</body>
+</html>
